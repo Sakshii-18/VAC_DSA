@@ -35,6 +35,8 @@ def delete_student(student_id : int):
         "message" : "Student deleted successfully"
     }
 
+
+
 class Student(BaseModel):
     name : str
     email : str
@@ -143,6 +145,54 @@ def update_student(student_id : int,student : Student):
 
     return {
         "message": "Student updated successfully"
+    }
+    
+@app.patch('/students/{student_id}')
+def patch_student(student_id : int ,student : StudentUpdate):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    
+    cursor.execute(  #to cehck whether student exist
+        "select * FROM students WHERE id = %s",
+        (student_id,)
+    )
+    
+    existing_student = cursor.fetchone()
+    
+    if existing_student is None:
+        cursor.close()
+        connection.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    if student.name is not None: #update name if given
+        cursor.execute(
+            "UPDATE students SET name = %s WHERE id = %s",
+            (student.name, student_id)
+        )
+        
+    if student.email is not None: #update email
+        cursor.execute(
+            "UPDATE students SET email = %s WHERE id = %s",
+            (student.email, student_id)
+        )
+
+    if student.course is not None:# Update course 
+        cursor.execute(
+            "UPDATE students SET course = %s WHERE id = %s",
+            (student.course, student_id)
+        )
+        
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Student details updated successfully"
     }
     
 @app.get('/')
